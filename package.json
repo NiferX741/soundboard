@@ -46,19 +46,19 @@
     "files": [
       "dist/**",
       "electron/**",
-      "build/icon.png",
+      "assets/icon.png",
       "package.json"
     ],
     "directories": {
       "output": "release",
-      "buildResources": "build"
+      "buildResources": "assets"
     },
     "win": {
       "target": [
         "portable"
       ],
       "signAndEditExecutable": false,
-      "icon": "build/icon.png"
+      "icon": "assets/icon.png"
     },
     "portable": {
       "artifactName": "Soundboard-${version}-portable.${ext}"
@@ -68,7 +68,7 @@
         "AppImage"
       ],
       "category": "AudioVideo",
-      "icon": "build/icon.png",
+      "icon": "assets/icon.png",
       "artifactName": "Soundboard-${version}.${ext}"
     },
     "mac": {

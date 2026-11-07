@@ -15,7 +15,7 @@ function createWindow() {
     minHeight: 520,
     title: 'Soundboard',
     backgroundColor: '#0d0d12',
-    icon: path.join(__dirname, '../build/icon.png'),
+    icon: path.join(__dirname, '../assets/icon.png'),
     autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, sandbox: true },
   })
