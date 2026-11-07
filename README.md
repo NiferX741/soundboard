@@ -1,0 +1,35 @@
+# Soundboard
+
+Une soundboard qui tourne en local, dans ton navigateur. Tes sons restent sur ta machine : ils sont enregistrés dans le navigateur (IndexedDB), rien n'est envoyé nulle part.
+
+## Fonctions
+
+- Ajout de sons par glisser-déposer ou sélecteur de fichiers (MP3, WAV, OGG, M4A, FLAC, WebM).
+- Un pad par son, avec forme d'onde, barre de progression et halo pendant la lecture.
+- Raccourcis clavier par pad (attribués automatiquement, modifiables) ; `Échap` arrête tout.
+- Réglages par pad : nom, couleur, volume, lecture en boucle (un second appui arrête).
+- Volume général, mode « superposer les sons » ou « un seul son à la fois ».
+- Choix de la sortie audio (Chrome / Edge) pour envoyer la soundboard vers un câble audio virtuel, Discord, OBS, etc.
+- Sons de démo générés sur place pour essayer tout de suite.
+
+## Lancer
+
+```bash
+npm install
+npm run dev
+```
+
+Puis ouvre http://127.0.0.1:47821.
+
+Pour une version de production : `npm run build && npm run preview` (même port).
+
+## Technique
+
+Vite, React, TypeScript, Tailwind CSS v4, shadcn/ui. Lecture via l'API Web Audio (`AudioBufferSourceNode`) pour une latence minimale ; les fichiers sont décodés une fois puis gardés en mémoire.
+
+- `src/lib/engine.ts` : moteur audio (lecture, arrêt avec fondu, volumes, sortie).
+- `src/lib/db.ts` : stockage IndexedDB.
+- `src/lib/demo.ts` : synthèse des sons de démo.
+- `src/components/` : pads, éditeur de pad, réglages.
+
+Les sons sont liés au navigateur et à l'adresse utilisés : changer de navigateur ou de port repart d'une soundboard vide.
