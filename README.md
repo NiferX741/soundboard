@@ -23,6 +23,20 @@ Puis ouvre http://127.0.0.1:47821.
 
 Pour une version de production : `npm run build && npm run preview` (même port).
 
+## Application de bureau (Electron)
+
+La même soundboard existe sous forme de fenêtre dédiée, sans navigateur ni serveur à lancer.
+
+```bash
+npm install
+npm run app          # ouvre la fenêtre directement
+npm run dist:win     # crée release/Soundboard-1.0.0-portable.exe (Windows, un seul fichier, sans installation)
+npm run dist:linux   # crée un AppImage (à lancer sous Linux)
+npm run dist:mac     # crée un .dmg (à lancer sous macOS)
+```
+
+Chaque exécutable se compile de préférence sur le système visé. Les sons sont stockés dans le dossier de données de l'application (par exemple `%APPDATA%\Soundboard` sous Windows). Le sélecteur de sortie audio liste les périphériques directement dans les réglages ; l'accès au micro n'est demandé que pour obtenir leurs noms et n'est jamais utilisé pour enregistrer.
+
 ## Technique
 
 Vite, React, TypeScript, Tailwind CSS v4, shadcn/ui. Lecture via l'API Web Audio (`AudioBufferSourceNode`) pour une latence minimale ; les fichiers sont décodés une fois puis gardés en mémoire.
@@ -31,5 +45,6 @@ Vite, React, TypeScript, Tailwind CSS v4, shadcn/ui. Lecture via l'API Web Audio
 - `src/lib/db.ts` : stockage IndexedDB.
 - `src/lib/demo.ts` : synthèse des sons de démo.
 - `src/components/` : pads, éditeur de pad, réglages.
+- `electron/main.cjs` : fenêtre de l'application de bureau.
 
 Les sons sont liés au navigateur et à l'adresse utilisés : changer de navigateur ou de port repart d'une soundboard vide.

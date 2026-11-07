@@ -12,6 +12,8 @@ interface Props {
   canChooseOutput: boolean
   outputLabel: string | null
   onPickOutput: () => void
+  outputChoices: { id: string; label: string }[] | null
+  onSelectOutput: (id: string, label: string) => void
   onResetOutput: () => void
 }
 
@@ -23,6 +25,8 @@ export function SettingsDialog({
   canChooseOutput,
   outputLabel,
   onPickOutput,
+  outputChoices,
+  onSelectOutput,
   onResetOutput,
 }: Props) {
   return (
@@ -65,6 +69,21 @@ export function SettingsDialog({
                     </Button>
                   )}
                 </div>
+                {outputChoices && (
+                  <ul className="grid gap-1" aria-label="Périphériques de sortie">
+                    {outputChoices.map((d) => (
+                      <li key={d.id}>
+                        <Button
+                          variant="secondary"
+                          className="w-full justify-start"
+                          onClick={() => onSelectOutput(d.id, d.label)}
+                        >
+                          {d.label}
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </>
             ) : (
               <p className="text-xs text-muted-foreground">

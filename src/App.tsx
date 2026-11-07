@@ -46,6 +46,7 @@ export default function App() {
   const [notice, setNotice] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [outputChoices, setOutputChoices] = useState<{ id: string; label: string }[] | null>(null)
   const [masterVolume, setMasterVolume] = useState(() => storage.num('sb.master', 0.8))
   const [polyphony, setPolyphony] = useState(() => localStorage.getItem('sb.polyphony') !== '0')
   const [outputLabel, setOutputLabel] = useState<string | null>(() => localStorage.getItem('sb.sinkLabel'))
@@ -246,20 +247,46 @@ export default function App() {
     }
   }, [addFiles])
 
-  const pickOutput = async () => {
+  const applyOutput = async (id: string, label: string) => {
     try {
-      const picker = (navigator.mediaDevices as MediaDevices & {
-        selectAudioOutput?: () => Promise<MediaDeviceInfo>
-      }).selectAudioOutput
-      if (!picker) return showNotice("Ce navigateur ne propose pas de sélecteur de sortie audio.")
-      const device = await picker.call(navigator.mediaDevices)
-      await engine.setOutput(device.deviceId)
-      localStorage.setItem('sb.sink', device.deviceId)
-      localStorage.setItem('sb.sinkLabel', device.label || 'Périphérique choisi')
-      setOutputLabel(device.label || 'Périphérique choisi')
+      await engine.setOutput(id)
+      localStorage.setItem('sb.sink', id)
+      localStorage.setItem('sb.sinkLabel', label)
+      setOutputLabel(label)
+      setOutputChoices(null)
+    } catch {
+      showNotice("Impossible d'utiliser ce périphérique de sortie.")
+    }
+  }
+
+  const pickOutput = async () => {
+    const media = navigator.mediaDevices as MediaDevices & {
+      selectAudioOutput?: () => Promise<MediaDeviceInfo>
+    }
+    const inElectron = navigator.userAgent.includes('Electron')
+    try {
+      if (media.selectAudioOutput && !inElectron) {
+        const device = await media.selectAudioOutput()
+        return applyOutput(device.deviceId, device.label || 'Périphérique choisi')
+      }
+      let devices = await media.enumerateDevices()
+      if (devices.some((d) => d.kind === 'audiooutput' && !d.label)) {
+        try {
+          const stream = await media.getUserMedia({ audio: true })
+          stream.getTracks().forEach((t) => t.stop())
+          devices = await media.enumerateDevices()
+        } catch {
+          // les noms resteront génériques
+        }
+      }
+      const outputs = devices
+        .filter((d) => d.kind === 'audiooutput')
+        .map((d, i) => ({ id: d.deviceId, label: d.label || `Sortie audio ${i + 1}` }))
+      if (!outputs.length) return showNotice('Aucun périphérique de sortie audio trouvé.')
+      setOutputChoices(outputs)
     } catch (err) {
       if (err instanceof DOMException && err.name === 'NotAllowedError') return
-      showNotice("Impossible d'utiliser ce périphérique de sortie.")
+      showNotice("Impossible de lister les périphériques de sortie.")
     }
   }
 
@@ -268,6 +295,7 @@ export default function App() {
     localStorage.removeItem('sb.sink')
     localStorage.removeItem('sb.sinkLabel')
     setOutputLabel(null)
+    setOutputChoices(null)
   }
 
   const editing = pads.find((p) => p.id === editingId) ?? null
@@ -451,6 +479,8 @@ export default function App() {
         canChooseOutput={engine.canChooseOutput}
         outputLabel={outputLabel}
         onPickOutput={pickOutput}
+        outputChoices={outputChoices}
+        onSelectOutput={applyOutput}
         onResetOutput={resetOutput}
       />
     </div>
