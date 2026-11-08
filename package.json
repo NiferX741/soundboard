@@ -55,9 +55,9 @@
     },
     "win": {
       "target": [
+        "nsis",
         "portable"
       ],
-      "signAndEditExecutable": false,
       "icon": "assets/icon.png"
     },
     "portable": {
@@ -76,6 +76,23 @@
         "dmg"
       ],
       "category": "public.app-category.music"
+    },
+    "copyright": "Soundboard",
+    "compression": "maximum",
+    "electronLanguages": [
+      "fr",
+      "en-US"
+    ],
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Soundboard",
+      "language": "1036",
+      "artifactName": "Soundboard-Setup-${version}.${ext}",
+      "differentialPackage": false
     }
   }
 }
