@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Slider } from '@/components/ui/slider'
 import { Switch } from '@/components/ui/switch'
-import { formatKey, isAssignable, normalizeKey } from '@/lib/keys'
+import { formatKey, hotkeyFromEvent } from '@/lib/keys'
 import { HUES, type Pad } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -52,8 +52,8 @@ function EditorBody({ pad, pads, onClose, onChange, onDelete }: Props & { pad: P
         setStolenFrom(null)
         return setCapturing(false)
       }
-      if (!isAssignable(e)) return
-      const key = normalizeKey(e.key)
+      const key = hotkeyFromEvent(e)
+      if (!key) return
       const owner = pads.find((p) => p.id !== pad.id && p.hotkey === key)
       if (owner) onChange(owner.id, { hotkey: null })
       setStolenFrom(owner?.name ?? null)
@@ -130,10 +130,10 @@ function EditorBody({ pad, pads, onClose, onChange, onDelete }: Props & { pad: P
           </div>
           <p className="text-xs text-muted-foreground">
             {capturing
-              ? 'Retour arrière pour effacer, Échap pour annuler.'
+              ? 'Retour arrière pour effacer, Échap pour annuler. Ajoute Ctrl ou Alt pour laisser la touche libre quand tu écris.'
               : stolenFrom
                 ? `Cette touche était utilisée par « ${stolenFrom} », elle lui a été retirée.`
-                : 'Clique, puis appuie sur la touche à utiliser.'}
+                : 'Clique, puis appuie sur la touche. Ctrl ou Alt en plus évite de bloquer la frappe.'}
           </p>
         </div>
 

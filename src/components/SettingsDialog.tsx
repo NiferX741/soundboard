@@ -15,6 +15,10 @@ interface Props {
   outputChoices: { id: string; label: string }[] | null
   onSelectOutput: (id: string, label: string) => void
   onResetOutput: () => void
+  desktop: boolean
+  globalHotkeys: boolean
+  onGlobalHotkeysChange: (value: boolean) => void
+  blockedKeys: string[]
 }
 
 export function SettingsDialog({
@@ -28,6 +32,10 @@ export function SettingsDialog({
   outputChoices,
   onSelectOutput,
   onResetOutput,
+  desktop,
+  globalHotkeys,
+  onGlobalHotkeysChange,
+  blockedKeys,
 }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -46,6 +54,33 @@ export function SettingsDialog({
               </p>
             </div>
             <Switch id="polyphony" checked={polyphony} onCheckedChange={onPolyphonyChange} />
+          </div>
+
+          <div className="grid gap-2 rounded-lg border p-3">
+            <div className="flex items-center justify-between gap-4">
+              <Label htmlFor="global-hotkeys">Raccourcis même en arrière-plan</Label>
+              {desktop && (
+                <Switch id="global-hotkeys" checked={globalHotkeys} onCheckedChange={onGlobalHotkeysChange} />
+              )}
+            </div>
+            {desktop ? (
+              <p className="text-xs text-muted-foreground">
+                {globalHotkeys
+                  ? 'Les touches des pads déclenchent les sons même quand une autre fenêtre est devant, par exemple un jeu ou Discord.'
+                  : 'Désactivé : les raccourcis ne marchent que lorsque Soundboard est au premier plan.'}{' '}
+                {globalHotkeys && blockedKeys.length > 0 && (
+                  <>
+                    Les touches {blockedKeys.join(', ')} sont captées partout, y compris quand tu écris. Pour les
+                    récupérer, utilise Ctrl ou Alt avec la touche, ou désactive cette option.
+                  </>
+                )}
+              </p>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Dans le navigateur, les raccourcis ne marchent que tant que cette page est au premier plan. L'application
+                de bureau les fait fonctionner même en arrière-plan.
+              </p>
+            )}
           </div>
 
           <div className="grid gap-2 rounded-lg border p-3">

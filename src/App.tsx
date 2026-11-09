@@ -9,7 +9,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { deletePad, loadPads, savePad } from '@/lib/db'
 import { buildDemoSounds, type DemoSound } from '@/lib/demo'
 import { computePeaks, engine } from '@/lib/engine'
-import { isAssignable, normalizeKey, nextFreeKey } from '@/lib/keys'
+import { blocksTyping, formatKey, hotkeyFromEvent, nextFreeKey, toAccelerator } from '@/lib/keys'
 import { HUES, type Pad } from '@/lib/types'
 
 const AUDIO_EXT = /\.(mp3|wav|ogg|oga|opus|m4a|aac|flac|webm|weba)$/i
@@ -49,10 +49,18 @@ export default function App() {
   const [outputChoices, setOutputChoices] = useState<{ id: string; label: string }[] | null>(null)
   const [masterVolume, setMasterVolume] = useState(() => storage.num('sb.master', 0.8))
   const [polyphony, setPolyphony] = useState(() => localStorage.getItem('sb.polyphony') !== '0')
+  const [globalHotkeys, setGlobalHotkeys] = useState(() => {
+    const raw = localStorage.getItem('sb.global')
+    if (raw === null) return typeof window !== 'undefined' && !!window.soundboard
+    return raw === '1'
+  })
   const [outputLabel, setOutputLabel] = useState<string | null>(() => localStorage.getItem('sb.sinkLabel'))
 
   const playing = useSyncExternalStore(engine.subscribe, engine.getSnapshot)
   const padsRef = useRef(pads)
+  const triggerRef = useRef<(pad: Pad) => void>(() => undefined)
+  const recentGlobal = useRef(new Map<string, number>())
+  const failedHotkeys = useRef('')
   const saveTimers = useRef(new Map<string, number>())
   const fileInput = useRef<HTMLInputElement>(null)
 
@@ -88,6 +96,10 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('sb.polyphony', polyphony ? '1' : '0')
   }, [polyphony])
+
+  useEffect(() => {
+    localStorage.setItem('sb.global', globalHotkeys ? '1' : '0')
+  }, [globalHotkeys])
 
   useEffect(() => {
     const warm = () => void engine.preload(padsRef.current)
@@ -138,6 +150,10 @@ export default function App() {
     },
     [polyphony, showNotice],
   )
+
+  useEffect(() => {
+    triggerRef.current = trigger
+  }, [trigger])
 
   const addSources = useCallback(
     async (sources: Source[]) => {
@@ -198,12 +214,55 @@ export default function App() {
   }, [addSources])
 
   useEffect(() => {
+    const api = window.soundboard
+    if (!api) return
+    return api.onHotkey((hotkey) => {
+      recentGlobal.current.set(hotkey, performance.now())
+      const pad = padsRef.current.find((p) => p.hotkey === hotkey)
+      if (pad) triggerRef.current(pad)
+    })
+  }, [])
+
+  const hotkeyList = pads.map((pad) => pad.hotkey ?? '').join('|')
+
+  useEffect(() => {
+    const api = window.soundboard
+    if (!api) return
+    let cancel = false
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        if (!globalHotkeys || editingId) {
+          await api.setHotkeys([])
+          return
+        }
+        const bindings = padsRef.current.flatMap((pad) => {
+          if (!pad.hotkey) return []
+          const accelerator = toAccelerator(pad.hotkey)
+          return accelerator ? [{ hotkey: pad.hotkey, accelerator }] : []
+        })
+        if (cancel) return
+        const failed = await api.setHotkeys(bindings)
+        if (cancel) return
+        const signature = [...failed].sort().join('|')
+        if (signature === failedHotkeys.current) return
+        failedHotkeys.current = signature
+        if (signature) showNotice(`Raccourci déjà utilisé ailleurs : ${failed.map((key) => formatKey(key)).join(', ')}.`)
+      })()
+    }, 40)
+    return () => {
+      cancel = true
+      window.clearTimeout(timer)
+    }
+  }, [hotkeyList, globalHotkeys, editingId, showNotice])
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || editingId || settingsOpen || isTypingTarget(e.target)) return
       if (e.key === 'Escape') return engine.stopAll()
-      if (!isAssignable(e)) return
-      const key = normalizeKey(e.key)
-      const pad = padsRef.current.find((p) => p.hotkey === key)
+      const hotkey = hotkeyFromEvent(e)
+      if (!hotkey) return
+      if (performance.now() - (recentGlobal.current.get(hotkey) ?? 0) < 120) return
+      const pad = padsRef.current.find((p) => p.hotkey === hotkey)
       if (pad) {
         e.preventDefault()
         trigger(pad)
@@ -434,7 +493,10 @@ export default function App() {
                   pad={pad}
                   playing={playing.get(pad.id)}
                   onTrigger={trigger}
-                  onEdit={(p) => setEditingId(p.id)}
+                  onEdit={(p) => {
+                    setEditingId(p.id)
+                    void window.soundboard?.setHotkeys([])
+                  }}
                 />
               ))}
               <button
@@ -448,8 +510,10 @@ export default function App() {
               </button>
             </div>
             <p className="mt-6 text-center text-xs text-muted-foreground">
-              Clique ou utilise le raccourci d'un pad pour le jouer · <kbd className="font-mono">Échap</kbd> arrête
-              tout · clic droit pour régler un pad
+              {window.soundboard && globalHotkeys
+                ? 'Les raccourcis marchent aussi quand la fenêtre est en arrière-plan. '
+                : 'Clique ou utilise le raccourci d’un pad pour le jouer. '}
+              <kbd className="font-mono">Échap</kbd> arrête tout · clic droit pour régler un pad
             </p>
           </>
         )}
@@ -482,6 +546,10 @@ export default function App() {
         outputChoices={outputChoices}
         onSelectOutput={applyOutput}
         onResetOutput={resetOutput}
+        desktop={!!window.soundboard}
+        globalHotkeys={globalHotkeys}
+        onGlobalHotkeysChange={setGlobalHotkeys}
+        blockedKeys={pads.flatMap((pad) => (pad.hotkey && blocksTyping(pad.hotkey) ? [formatKey(pad.hotkey)] : []))}
       />
     </div>
   )
