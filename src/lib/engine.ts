@@ -78,6 +78,15 @@ class AudioEngine {
     this.sinkId = deviceId
   }
 
+  context() {
+    return this.ensure()
+  }
+
+  masterNode() {
+    this.ensure()
+    return this.master!
+  }
+
   setMasterVolume(volume: number) {
     this.masterVolume = volume
     if (this.master && this.ctx) this.master.gain.setTargetAtTime(volume, this.ctx.currentTime, 0.01)

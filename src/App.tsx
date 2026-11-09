@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { PadEditor } from '@/components/PadEditor'
 import { PadTile } from '@/components/PadTile'
 import { SettingsDialog } from '@/components/SettingsDialog'
+import { VoiceTab } from '@/components/VoiceTab'
 import { Button } from '@/components/ui/button'
 import { Slider } from '@/components/ui/slider'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -55,6 +56,7 @@ export default function App() {
     return raw === '1'
   })
   const [outputLabel, setOutputLabel] = useState<string | null>(() => localStorage.getItem('sb.sinkLabel'))
+  const [tab, setTab] = useState<'pads' | 'voice'>(() => (localStorage.getItem('sb.tab') === 'voice' ? 'voice' : 'pads'))
 
   const playing = useSyncExternalStore(engine.subscribe, engine.getSnapshot)
   const padsRef = useRef(pads)
@@ -100,6 +102,10 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('sb.global', globalHotkeys ? '1' : '0')
   }, [globalHotkeys])
+
+  useEffect(() => {
+    localStorage.setItem('sb.tab', tab)
+  }, [tab])
 
   useEffect(() => {
     const warm = () => void engine.preload(padsRef.current)
@@ -416,6 +422,26 @@ export default function App() {
             </Tooltip>
           </div>
         </div>
+        <div className="mx-auto flex max-w-6xl gap-1 px-4 pb-3" role="tablist" aria-label="Sections">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'pads'}
+            onClick={() => setTab('pads')}
+            className={`rounded-lg px-3 py-1.5 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${tab === 'pads' ? 'bg-white/10 text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+          >
+            Sons
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'voice'}
+            onClick={() => setTab('voice')}
+            className={`rounded-lg px-3 py-1.5 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${tab === 'voice' ? 'bg-white/10 text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+          >
+            Voix
+          </button>
+        </div>
         <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 pb-3 sm:hidden">
           <Volume2 className="size-4 text-muted-foreground" />
           <Slider
@@ -455,7 +481,9 @@ export default function App() {
           </div>
         )}
 
-        {!ready ? (
+        {tab === 'voice' ? (
+          <VoiceTab />
+        ) : !ready ? (
           <div className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-3" aria-busy>
             {Array.from({ length: 6 }, (_, i) => (
               <div key={i} className="h-36 animate-pulse rounded-2xl bg-white/5" />

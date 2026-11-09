@@ -11,6 +11,7 @@ Une soundboard qui tourne en local, dans ton navigateur. Tes sons restent sur ta
 - Volume général, mode « superposer les sons » ou « un seul son à la fois ».
 - Choix de la sortie audio (Chrome / Edge) pour envoyer la soundboard vers un câble audio virtuel, Discord, OBS, etc.
 - Sons de démo générés sur place pour essayer tout de suite.
+- Onglet Voix : le micro est modifié en direct (hauteur, écho, robot, téléphone, radio). La voix sort sur le même périphérique que les sons. Un casque évite que les haut-parleurs reviennent dans le micro.
 
 ## Lancer
 
@@ -30,7 +31,7 @@ La même soundboard existe sous forme de fenêtre dédiée, sans navigateur ni s
 ```bash
 npm install
 npm run app          # ouvre la fenêtre directement
-npm run dist:win     # crée l'installateur et release/Soundboard-1.1.0-portable.exe
+npm run dist:win     # crée l'installateur et release/Soundboard-1.2.0-portable.exe
 npm run dist:linux   # crée un AppImage (à lancer sous Linux)
 npm run dist:mac     # crée un .dmg (à lancer sous macOS)
 ```
